@@ -1,6 +1,8 @@
-import { comments, toggleLike, addComment } from './data.js'
-import { formatDate, sanitizeHtml } from './utils.js'
+import { comments, toggleLike } from './data.js'
+import { sanitizeHtml } from './utils.js'
 import { renderComments } from './render.js'
+import { postComment } from './api.js'
+import { fetchAndRenderComments } from './index.js'
 
 export const initEventListeners = () => {
     const commentsList = document.querySelector('.comments')
@@ -23,6 +25,8 @@ export const initEventListeners = () => {
         if (commentItem) {
             const index = commentItem.dataset.index
             const comment = comments[index]
+            if (!comment) return
+
             textInput.value = `> ${comment.text}\n\n${comment.name}, `
             textInput.focus()
         }
@@ -41,17 +45,19 @@ export const initEventListeners = () => {
             return
         }
 
-        addComment({
-            name: sanitizeHtml(nameInput.value),
-            date: formatDate(),
-            text: sanitizeHtml(textInput.value),
-            likes: 0,
-            isLiked: false,
+        postComment({
+            name: sanitizeHtml(nameInput.value.trim()),
+            text: sanitizeHtml(textInput.value.trim()),
         })
-
-        nameInput.value = ''
-        textInput.value = ''
-        renderComments()
+            .then(() => {
+                nameInput.value = ''
+                textInput.value = ''
+                return fetchAndRenderComments()
+            })
+            .catch((error) => {
+                console.error(error)
+                alert(error.message)
+            })
     })
 
     nameInput.addEventListener(

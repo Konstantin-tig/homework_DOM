@@ -1,4 +1,4 @@
-export const comments = [
+export let comments = [
     {
         name: 'Глеб Фокин',
         date: '12.02.22 12:18',
@@ -15,8 +15,14 @@ export const comments = [
     },
 ]
 
+export const setComments = (newComments) => {
+    comments = newComments
+}
+
 export const toggleLike = (index) => {
     const comment = comments[index]
+    if (!comment) return
+
     if (comment.isLiked) {
         comment.isLiked = false
         comment.likes -= 1
