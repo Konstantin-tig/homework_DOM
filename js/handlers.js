@@ -1,14 +1,20 @@
-import { comments, toggleLike } from './data.js'
-import { sanitizeHtml } from './utils.js'
+import { comments, setComments } from './data.js'
+import { sanitizeHtml, delay } from './utils.js'
 import { renderComments } from './render.js'
 import { postComment } from './api.js'
-import { fetchAndRenderComments } from './index.js'
 
 export const initEventListeners = () => {
     const commentsList = document.querySelector('.comments')
+    const addForm = document.querySelector('.add-form')
     const nameInput = document.querySelector('.add-form-name')
     const textInput = document.querySelector('.add-form-text')
     const addButton = document.querySelector('.add-form-button')
+
+    const loadingMessage = document.createElement('div')
+    loadingMessage.textContent = 'Комментарий добавляется...'
+    loadingMessage.style.display = 'none'
+    loadingMessage.style.marginTop = '20px'
+    addForm.after(loadingMessage)
 
     commentsList.addEventListener('click', (event) => {
         const likeButton = event.target.closest('.like-button')
@@ -17,8 +23,21 @@ export const initEventListeners = () => {
         if (likeButton) {
             event.stopPropagation()
             const index = likeButton.dataset.index
-            toggleLike(index)
+            const comment = comments[index]
+
+            if (!comment || comment.isLikeLoading) return
+
+            comment.isLikeLoading = true
             renderComments()
+
+            delay(2000).then(() => {
+                comment.likes = comment.isLiked
+                    ? comment.likes - 1
+                    : comment.likes + 1
+                comment.isLiked = !comment.isLiked
+                comment.isLikeLoading = false
+                renderComments()
+            })
             return
         }
 
@@ -45,18 +64,31 @@ export const initEventListeners = () => {
             return
         }
 
+        addForm.style.display = 'none'
+        loadingMessage.style.display = 'block'
+        addButton.disabled = true
+
         postComment({
             name: sanitizeHtml(nameInput.value.trim()),
             text: sanitizeHtml(textInput.value.trim()),
         })
-            .then(() => {
+            .then((updatedComments) => {
+                return delay(3000).then(() => updatedComments)
+            })
+            .then((updatedComments) => {
+                setComments(updatedComments)
+                renderComments()
                 nameInput.value = ''
                 textInput.value = ''
-                return fetchAndRenderComments()
             })
             .catch((error) => {
                 console.error(error)
-                alert(error.message)
+                alert('Не удалось отправить комментарий')
+            })
+            .finally(() => {
+                addForm.style.display = 'flex'
+                loadingMessage.style.display = 'none'
+                addButton.disabled = false
             })
     })
 
