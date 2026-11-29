@@ -28,7 +28,9 @@ const mapTodosToComments = (todos) => {
             name: hasAuthor
                 ? item.text.slice(0, separatorIndex)
                 : 'Пользователь',
-            date: formatDate(new Date(item.created_at)),
+            date: item.created_at
+                ? formatDate(new Date(item.created_at))
+                : formatDate(new Date()),
             text: hasAuthor ? item.text.slice(separatorIndex + 2) : item.text,
             likes: 0,
             isLiked: false,
@@ -41,8 +43,11 @@ const mapTodosToComments = (todos) => {
 export const getComments = () => {
     return fetch(host)
         .then((response) => {
+            if (response.status === 500) {
+                throw new Error('Сервер сломался, попробуй позже')
+            }
             if (!response.ok) {
-                throw new Error('Ошибка при получении данных')
+                throw new Error('Ошибка при получении комментариев')
             }
             return response.json()
         })
@@ -52,13 +57,24 @@ export const getComments = () => {
 }
 
 export const postComment = ({ name, text }) => {
-    return fetch(host, {
+    // Используем эндпоинт /with-error для проверки 500-й и 400-й ошибок
+    return fetch(host + '/with-error', {
         method: 'POST',
         body: JSON.stringify({
             text: `${name}: ${text}`,
+            name,
+            forceError: true,
         }),
     })
         .then((response) => {
+            if (response.status === 400 || name.length < 3 || text.length < 3) {
+                throw new Error(
+                    'Имя и комментарий должны быть не короче 3 символов',
+                )
+            }
+            if (response.status === 500) {
+                throw new Error('Сервер сломался, попробуй позже')
+            }
             if (!response.ok) {
                 throw new Error('Ошибка при добавлении комментария')
             }

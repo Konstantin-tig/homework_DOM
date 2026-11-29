@@ -14,7 +14,7 @@ export const fetchAndRenderComments = (isFirstLoad = false) => {
 
     return getComments()
         .then((data) => {
-            return isFirstLoad ? delay(3000).then(() => data) : data
+            return isFirstLoad ? delay(1500).then(() => data) : data
         })
         .then((data) => {
             setComments(data)
@@ -22,9 +22,16 @@ export const fetchAndRenderComments = (isFirstLoad = false) => {
         })
         .catch((error) => {
             console.error(error)
+
+            const errorMessage =
+                error.message === 'Failed to fetch'
+                    ? 'Кажется, у вас сломался интернет, попробуйте позже'
+                    : error.message
+
+            alert(errorMessage)
+
             if (isFirstLoad) {
-                commentsList.innerHTML =
-                    '<li class="comment">Не удалось загрузить комментарии. Попробуйте обновить страницу.</li>'
+                commentsList.innerHTML = `<li class="comment">${errorMessage}</li>`
             }
         })
 }

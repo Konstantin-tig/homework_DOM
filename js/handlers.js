@@ -73,7 +73,7 @@ export const initEventListeners = () => {
             text: sanitizeHtml(textInput.value.trim()),
         })
             .then((updatedComments) => {
-                return delay(3000).then(() => updatedComments)
+                return delay(1500).then(() => updatedComments)
             })
             .then((updatedComments) => {
                 setComments(updatedComments)
@@ -83,7 +83,12 @@ export const initEventListeners = () => {
             })
             .catch((error) => {
                 console.error(error)
-                alert('Не удалось отправить комментарий')
+
+                if (error.message === 'Failed to fetch') {
+                    alert('Кажется, у вас сломался интернет, попробуйте позже')
+                } else {
+                    alert(error.message)
+                }
             })
             .finally(() => {
                 addForm.style.display = 'flex'
