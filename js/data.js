@@ -15,8 +15,16 @@ export let comments = [
     },
 ]
 
+export let token = null
+export let userName = ''
+
 export const setComments = (newComments) => {
     comments = newComments
+}
+
+export const setUser = (newToken, newUserName) => {
+    token = newToken
+    userName = newUserName
 }
 
 export const toggleLike = (index) => {

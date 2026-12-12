@@ -1,15 +1,35 @@
 import { getComments } from './api.js'
 import { setComments } from './data.js'
 import { renderComments } from './render.js'
-import { initEventListeners } from './handlers.js'
+import { renderLogin } from './login.js'
 import { delay } from './utils.js'
 
-export const fetchAndRenderComments = (isFirstLoad = false) => {
-    const commentsList = document.querySelector('.comments')
+const appEl = document.getElementById('app')
 
+const renderMainPage = () => {
+    renderComments({
+        appEl,
+        onGoToLogin: () => {
+            renderLogin({
+                appEl,
+                onLoginSuccess: () => {
+                    renderMainPage()
+                },
+            })
+        },
+        onCommentAdded: (shouldRefetch = false) => {
+            if (shouldRefetch) {
+                return fetchAndRenderComments()
+            }
+            renderMainPage()
+        },
+    })
+}
+
+export const fetchAndRenderComments = (isFirstLoad = false) => {
     if (isFirstLoad) {
-        commentsList.innerHTML =
-            '<li class="comment">Пожалуйста, подождите, загружаю комментарии...</li>'
+        appEl.innerHTML =
+            '<div class="container"><ul class="comments"><li class="comment">Пожалуйста, подождите, загружаю комментарии...</li></ul></div>'
     }
 
     return getComments()
@@ -18,7 +38,7 @@ export const fetchAndRenderComments = (isFirstLoad = false) => {
         })
         .then((data) => {
             setComments(data)
-            renderComments()
+            renderMainPage()
         })
         .catch((error) => {
             console.error(error)
@@ -31,10 +51,9 @@ export const fetchAndRenderComments = (isFirstLoad = false) => {
             alert(errorMessage)
 
             if (isFirstLoad) {
-                commentsList.innerHTML = `<li class="comment">${errorMessage}</li>`
+                appEl.innerHTML = `<div class="container"><ul class="comments"><li class="comment">${errorMessage}</li></ul></div>`
             }
         })
 }
 
 fetchAndRenderComments(true)
-initEventListeners()

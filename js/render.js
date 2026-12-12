@@ -1,8 +1,7 @@
-import { comments } from './data.js'
+import { comments, token, userName } from './data.js'
+import { initCommentEvents } from './handlers.js'
 
-const commentsList = document.querySelector('.comments')
-
-export const renderComments = () => {
+export const renderComments = ({ appEl, onGoToLogin, onCommentAdded }) => {
     const commentsHtml = comments
         .map((comment, index) => {
             const likeClass = comment.isLiked ? '-active-like' : ''
@@ -32,5 +31,46 @@ export const renderComments = () => {
         })
         .join('')
 
-    commentsList.innerHTML = commentsHtml
+    const bottomHtml = token
+        ? `
+      <div class="add-form">
+        <input
+          type="text"
+          class="add-form-name"
+          value="${userName}"
+          readonly
+        />
+        <textarea
+          class="add-form-text"
+          placeholder="Введите ваш комментарий"
+          rows="4"
+        ></textarea>
+        <div class="add-form-row">
+          <button class="add-form-button">Написать</button>
+        </div>
+      </div>
+    `
+        : `
+      <div style="margin-top: 20px;">
+        Чтобы добавить комментарий, <a href="#" id="auth-link" style="color: #bcec30;">авторизуйтесь</a>.
+      </div>
+    `
+
+    appEl.innerHTML = `
+    <div class="container">
+      <ul class="comments">
+        ${commentsHtml}
+      </ul>
+      ${bottomHtml}
+    </div>
+  `
+
+    if (!token) {
+        document.getElementById('auth-link').addEventListener('click', (e) => {
+            e.preventDefault()
+            onGoToLogin()
+        })
+    }
+
+    initCommentEvents({ onCommentAdded })
 }

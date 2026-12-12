@@ -1,6 +1,7 @@
 import { formatDate } from './utils.js'
 
-const host = 'https://' + 'wedev-api.sky.pro/api/todos'
+const host = 'https://' + 'wedev-api.sky.pro/api/v2/konstantin-tig/comments'
+const loginHost = 'https://' + 'wedev-api.sky.pro/api/user/login'
 
 const initialComments = [
     {
@@ -19,29 +20,24 @@ const initialComments = [
     },
 ]
 
-const mapTodosToComments = (todos) => {
-    const serverComments = todos.map((item) => {
-        const separatorIndex = item.text.indexOf(': ')
-        const hasAuthor = separatorIndex !== -1
-
-        return {
-            name: hasAuthor
-                ? item.text.slice(0, separatorIndex)
-                : 'Пользователь',
-            date: item.created_at
-                ? formatDate(new Date(item.created_at))
-                : formatDate(new Date()),
-            text: hasAuthor ? item.text.slice(separatorIndex + 2) : item.text,
-            likes: 0,
-            isLiked: false,
-        }
-    })
+const mapApiComments = (apiComments) => {
+    const serverComments = apiComments.map((comment) => ({
+        name: comment.author.name,
+        date: comment.date
+            ? formatDate(new Date(comment.date))
+            : formatDate(new Date()),
+        text: comment.text,
+        likes: comment.likes || 0,
+        isLiked: false,
+    }))
 
     return [...initialComments, ...serverComments]
 }
 
 export const getComments = () => {
-    return fetch(host)
+    return fetch(host, {
+        method: 'GET',
+    })
         .then((response) => {
             if (response.status === 500) {
                 throw new Error('Сервер сломался, попробуй позже')
@@ -52,35 +48,54 @@ export const getComments = () => {
             return response.json()
         })
         .then((responseData) => {
-            return mapTodosToComments(responseData.todos)
+            return mapApiComments(responseData.comments)
         })
 }
 
-export const postComment = ({ name, text }) => {
-    // Используем эндпоинт /with-error для проверки 500-й и 400-й ошибок
-    return fetch(host + '/with-error', {
+export const postComment = ({ text, token }) => {
+    return fetch(host, {
         method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-            text: `${name}: ${text}`,
-            name,
+            text,
             forceError: true,
         }),
+    }).then((response) => {
+        if (response.status === 400 || text.length < 3) {
+            throw new Error('Комментарий должен быть не короче 3 символов')
+        }
+        if (response.status === 401) {
+            throw new Error('Нет авторизации')
+        }
+        if (response.status === 500) {
+            throw new Error('Сервер сломался, попробуй позже')
+        }
+        if (!response.ok) {
+            throw new Error('Ошибка при добавлении комментария')
+        }
+        return response.json()
     })
-        .then((response) => {
-            if (response.status === 400 || name.length < 3 || text.length < 3) {
-                throw new Error(
-                    'Имя и комментарий должны быть не короче 3 символов',
-                )
-            }
-            if (response.status === 500) {
-                throw new Error('Сервер сломался, попробуй позже')
-            }
-            if (!response.ok) {
-                throw new Error('Ошибка при добавлении комментария')
-            }
-            return response.json()
-        })
-        .then((responseData) => {
-            return mapTodosToComments(responseData.todos)
-        })
+}
+
+export const loginUser = ({ login, password }) => {
+    return fetch(loginHost, {
+        method: 'POST',
+        body: JSON.stringify({
+            login,
+            password,
+        }),
+    }).then((response) => {
+        if (response.status === 400) {
+            throw new Error('Неверный логин или пароль')
+        }
+        if (response.status === 500) {
+            throw new Error('Сервер сломался, попробуй позже')
+        }
+        if (!response.ok) {
+            throw new Error('Ошибка авторизации')
+        }
+        return response.json()
+    })
 }

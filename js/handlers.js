@@ -1,20 +1,13 @@
-import { comments, setComments } from './data.js'
+import { comments, token } from './data.js'
 import { sanitizeHtml, delay } from './utils.js'
-import { renderComments } from './render.js'
 import { postComment } from './api.js'
 
-export const initEventListeners = () => {
+export const initCommentEvents = ({ onCommentAdded }) => {
     const commentsList = document.querySelector('.comments')
     const addForm = document.querySelector('.add-form')
     const nameInput = document.querySelector('.add-form-name')
     const textInput = document.querySelector('.add-form-text')
     const addButton = document.querySelector('.add-form-button')
-
-    const loadingMessage = document.createElement('div')
-    loadingMessage.textContent = 'Комментарий добавляется...'
-    loadingMessage.style.display = 'none'
-    loadingMessage.style.marginTop = '20px'
-    addForm.after(loadingMessage)
 
     commentsList.addEventListener('click', (event) => {
         const likeButton = event.target.closest('.like-button')
@@ -28,7 +21,7 @@ export const initEventListeners = () => {
             if (!comment || comment.isLikeLoading) return
 
             comment.isLikeLoading = true
-            renderComments()
+            onCommentAdded()
 
             delay(2000).then(() => {
                 comment.likes = comment.isLiked
@@ -36,12 +29,12 @@ export const initEventListeners = () => {
                     : comment.likes + 1
                 comment.isLiked = !comment.isLiked
                 comment.isLikeLoading = false
-                renderComments()
+                onCommentAdded()
             })
             return
         }
 
-        if (commentItem) {
+        if (commentItem && textInput) {
             const index = commentItem.dataset.index
             const comment = comments[index]
             if (!comment) return
@@ -50,6 +43,14 @@ export const initEventListeners = () => {
             textInput.focus()
         }
     })
+
+    if (!addForm || !addButton) return
+
+    const loadingMessage = document.createElement('div')
+    loadingMessage.textContent = 'Комментарий добавляется...'
+    loadingMessage.style.display = 'none'
+    loadingMessage.style.marginTop = '20px'
+    addForm.after(loadingMessage)
 
     addButton.addEventListener('click', () => {
         nameInput.style.backgroundColor = ''
@@ -69,17 +70,15 @@ export const initEventListeners = () => {
         addButton.disabled = true
 
         postComment({
-            name: sanitizeHtml(nameInput.value.trim()),
             text: sanitizeHtml(textInput.value.trim()),
+            token,
         })
-            .then((updatedComments) => {
-                return delay(1500).then(() => updatedComments)
+            .then(() => {
+                return delay(1500)
             })
-            .then((updatedComments) => {
-                setComments(updatedComments)
-                renderComments()
-                nameInput.value = ''
+            .then(() => {
                 textInput.value = ''
+                return onCommentAdded(true)
             })
             .catch((error) => {
                 console.error(error)
